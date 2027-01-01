@@ -32,6 +32,13 @@ pub trait Pengikat: Send + Sync {
     fn ikat(&self, fd: i32);
 }
 
+pub fn ikat(soket: &UdpSocket, pengikat: &dyn Pengikat) {
+    #[cfg(unix)]
+    pengikat.ikat(std::os::fd::AsRawFd::as_raw_fd(soket));
+    #[cfg(not(unix))]
+    let _ = (soket, pengikat);
+}
+
 pub const TUNGGU: Duration = Duration::from_millis(200);
 const LUPA_ALAMAT: Duration = Duration::from_secs(4);
 
@@ -58,10 +65,7 @@ impl JalurUdp {
     pub fn baru(sasaran: Vec<SocketAddr>, pengikat: Option<&dyn Pengikat>) -> io::Result<Self> {
         let soket = buka_soket(0)?;
         if let Some(p) = pengikat {
-            #[cfg(unix)]
-            p.ikat(std::os::fd::AsRawFd::as_raw_fd(&soket));
-            #[cfg(not(unix))]
-            let _ = p;
+            ikat(&soket, p);
         }
         Ok(Self { soket, sasaran, menjawab: Mutex::new(None) })
     }

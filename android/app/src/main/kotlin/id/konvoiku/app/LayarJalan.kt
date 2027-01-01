@@ -126,7 +126,7 @@ private fun KartuQr(k: Keadaan) = Kartu {
     Judul("Teman memindai ini", Modifier.fillMaxWidth())
     Spacer(Modifier.height(4.dp))
     Teks(
-        if (k.satuWifi) "Pastikan HP-nya sudah di WiFi yang sama dengan HP ini." else "Di HP teman, buka Konvoiku lalu pilih Gabung lewat QR.",
+        if (k.satuWifi) "HP teman harus sudah di WiFi yang sama, lalu pilih Gabung lewat QR." else "Di HP teman, buka Konvoiku lalu pilih Gabung lewat QR.",
         ukuran = 15.sp, warnanya = warna.redup,
     )
     Spacer(Modifier.height(14.dp))

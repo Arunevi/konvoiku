@@ -61,7 +61,7 @@ shot 04-tanpa-teman 0
 a shell input keyevent BACK; sleep 1
 
 echo "== dua HP di satu jaringan"
-klik "Kedua HP sudah di WiFi yang sama"
+klik "Pakai router atau WiFi yang sama"
 sleep 4
 shot 05-qr 0
 kode=$(python3 alat/baca_qr.py "$out/05-qr.png")
@@ -131,7 +131,7 @@ klik "Gabung lewat QR"; shot 17-pindai 4
 a shell input keyevent BACK; sleep 1
 
 echo "== aplikasi dimatikan paksa di tengah jalan"
-klik "Kedua HP sudah di WiFi yang sama"; sleep 6
+klik "Pakai router atau WiFi yang sama"; sleep 6
 a shell am force-stop $app; sleep 1
 a shell am start -W -n $app/id.konvoiku.app.MainActivity > /dev/null; sleep 2
 a shell input swipe 500 1800 500 600 300; shot 18-mati-paksa 1

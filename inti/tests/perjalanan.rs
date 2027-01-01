@@ -219,35 +219,39 @@ fn menjauh_putus_lalu_kembali() {
 }
 
 #[test]
-fn tiga_hp_saling_dengar_dan_orang_luar_tidak() {
+fn empat_hp_saling_dengar_dan_orang_luar_tidak() {
     let rahasia = rahasia_baru();
     let (budi, _) = hp("Budi", 1, &rahasia, "tiga");
     let port = budi.jadi_pusat(0).unwrap();
     let (sari, _) = hp("Sari", 2, &rahasia, "tiga");
     let (andi, _) = hp("Andi", 3, &rahasia, "tiga");
+    let (dewi, _) = hp("Dewi", 5, &rahasia, "tiga");
     let (asing, _) = hp("Asing", 4, &rahasia_baru(), "tiga");
-    for m in [&sari, &andi, &asing] {
+    for m in [&sari, &andi, &dewi, &asing] {
         m.sambung(vec!["127.0.0.1".into()], port, None).unwrap();
     }
-    let semua = [&budi, &sari, &andi, &asing].map(|m| Kepala::pasang(m, 150.0));
+    let semua = [&budi, &sari, &andi, &dewi, &asing].map(|m| Kepala::pasang(m, 150.0));
     let nama = |m: &Mesin| m.status().into_iter().map(|t| t.nama).collect::<Vec<_>>();
     tunggu("semua saling lihat", 5, || {
-        nama(&budi) == ["Andi", "Sari"] && nama(&sari) == ["Andi", "Budi"] && nama(&andi) == ["Budi", "Sari"]
+        nama(&budi) == ["Andi", "Dewi", "Sari"]
+            && nama(&sari) == ["Andi", "Budi", "Dewi"]
+            && nama(&andi) == ["Budi", "Dewi", "Sari"]
+            && nama(&dewi) == ["Andi", "Budi", "Sari"]
     });
     assert!(sari.status()[1].pusat && !sari.status()[0].pusat);
     let sejak = jam() + 500;
     budi.bisu(true);
     std::thread::sleep(Duration::from_secs(4));
-    assert!(semua[..3].iter().all(|k| k.persen(sejak) > 95.0));
+    assert!(semua[..4].iter().all(|k| k.persen(sejak) > 95.0));
     assert!(sari.status()[1].bisu && sari.status()[1].keras < 5 && sari.status()[0].keras > 50);
     assert!(sari.status()[1].hilang_persen < 5, "bisu tidak boleh terhitung hilang");
-    assert!(nama(&asing).is_empty() && semua[3].persen(0) == 0.0);
+    assert!(nama(&asing).is_empty() && semua[4].persen(0) == 0.0);
 
     // Andi menutup aplikasinya tanpa pamit, lalu membuka lagi: tetap satu Andi.
     let (andi2, _) = hp("Andi", 3, &rahasia, "tiga-lagi");
     andi2.sambung(vec!["127.0.0.1".into()], port, None).unwrap();
     std::thread::sleep(Duration::from_millis(2500));
-    assert_eq!(nama(&budi), ["Andi", "Sari"]);
+    assert_eq!(nama(&budi), ["Andi", "Dewi", "Sari"]);
 }
 
 /// Seperti LoRa: paket kecil, jarang, dan tetap sampai saat hotspot putus.

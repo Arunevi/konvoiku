@@ -431,6 +431,13 @@ impl Mesin {
         Ok(port)
     }
 
+    /// Dipakai HP pusat yang menumpang WiFi lain, misalnya router tanpa internet.
+    pub fn ikat_pusat(&self, pengikat: Arc<dyn Pengikat>) {
+        if let Some(p) = self.penghubung.lock().unwrap().as_ref() {
+            p.ikat(&*pengikat);
+        }
+    }
+
     /// Menyambung ke HP pusat. Dipanggil lagi tiap kali WiFi-nya tersambung ulang.
     pub fn sambung(
         &self,

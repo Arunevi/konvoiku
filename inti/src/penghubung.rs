@@ -3,11 +3,11 @@
 //! Di versi ini dia jalan di HP pusat. Kode yang sama nanti bisa jalan di server, tanpa kunci, karena yang
 //! dibaca cuma kepala paketnya.
 
-use crate::jalur::buka_soket;
+use crate::jalur::{Pengikat, buka_soket, ikat};
 use crate::sandi::{Kepala, Kunci};
 use std::collections::HashMap;
 use std::io;
-use std::net::SocketAddr;
+use std::net::{SocketAddr, UdpSocket};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
@@ -25,6 +25,7 @@ struct Anggota {
 pub struct Penghubung {
     berhenti: Arc<AtomicBool>,
     utas: Option<JoinHandle<()>>,
+    soket: UdpSocket,
     pub port: u16,
 }
 
@@ -33,6 +34,7 @@ impl Penghubung {
     pub fn mulai(port: u16, rombongan: [u8; 8], kunci: Option<Kunci>) -> io::Result<Self> {
         let soket = buka_soket(port)?;
         let port = soket.local_addr()?.port();
+        let salinan = soket.try_clone()?;
         let berhenti = Arc::new(AtomicBool::new(false));
         let tanda = berhenti.clone();
         let utas = std::thread::Builder::new().name("penghubung".into()).spawn(move || {
@@ -72,7 +74,12 @@ impl Penghubung {
                 }
             }
         })?;
-        Ok(Self { berhenti, utas: Some(utas), port })
+        Ok(Self { berhenti, utas: Some(utas), soket: salinan, port })
+    }
+
+    /// Supaya jawabannya keluar lewat WiFi yang sama, walau WiFi itu tidak punya internet.
+    pub fn ikat(&self, pengikat: &dyn Pengikat) {
+        ikat(&self.soket, pengikat);
     }
 }
 

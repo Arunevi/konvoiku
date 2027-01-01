@@ -104,7 +104,7 @@ class Perjalanan : Service() {
             jalanCatatan = berkas.path
             val peran = if (u == null) "HP pusat" else "HP teman"
             val m = Mesin.mulai(
-                Awal(simpan.nama.ifBlank { "Tanpa nama" }, simpan.anggota, rahasia, berkas.path, "${Build.MODEL}, $peran, ${simpan.letak.lowercase()}"),
+                Awal(simpan.nama.ifBlank { "Tanpa nama" }, simpan.anggota, rahasia, berkas.path, "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, $peran, ${simpan.letak.lowercase()}"),
             )
             mesin = m
             papan.value = Keadaan(jalan = true, pusat = u == null, satuWifi = satuWifi || u?.wifi == null && u != null, mulai = SystemClock.elapsedRealtime())
@@ -131,12 +131,20 @@ class Perjalanan : Service() {
             papan.update {
                 it.copy(
                     kode = if (ada) tulisKode(u) else null,
-                    masalah = if (ada) null else "HP ini belum tersambung ke WiFi mana pun dan hotspotnya mati",
+                    masalah = if (ada) null else "HP ini belum tersambung ke WiFi mana pun. Nyalakan WiFi atau hotspotnya dulu.",
                     bisaUlang = !ada,
                 )
             }
         }
-        if (satuWifi) return tampilkan(null)
+        if (satuWifi) {
+            // Kalau HP ini menumpang WiFi lain, penerus paketnya diikat ke WiFi itu. Kalau HP ini yang jadi hotspot, tidak perlu.
+            sambungan?.tutup()
+            sambungan = Sambungan(this, null, tersambung = { _, ikat ->
+                m.ikatPusat(ikat)
+                tampilkan(null)
+            }, putus = {}, kabar = m::kejadian).also { it.mulai() }
+            return tampilkan(null)
+        }
         hotspot = Hotspot(this, siap = { ssid, sandi ->
             m.kejadian("Hotspot menyala")
             tampilkan(Wifi(ssid, sandi))
@@ -166,8 +174,7 @@ class Perjalanan : Service() {
     private fun ulang() {
         papan.update { it.copy(masalah = null, bisaUlang = false) }
         val m = mesin ?: return
-        sambungan?.minta()
-        if (papan.value.pusat) {
+        if (!papan.value.pusat) sambungan?.minta() else {
             hotspot?.tutup()
             hotspot = null
             jadiPusat(m, undangan?.rahasia ?: return selesai(), Simpanan(this).nama, papan.value.satuWifi)

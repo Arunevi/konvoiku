@@ -2,6 +2,8 @@ package id.konvoiku.app
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.bluetooth.BluetoothManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -82,7 +84,27 @@ private val IZIN = buildList {
     }
 }
 
-private val XIAOMI = Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco")
+/** Setelan tambahan per merek, karena tiap merek punya penghemat baterai sendiri di luar Android. */
+private class Merek(val nama: String, val langkah: String, val buka: List<Intent>)
+
+private fun merekIni(): Merek? = when (Build.MANUFACTURER.lowercase()) {
+    "xiaomi", "redmi", "poco" -> Merek(
+        "Mulai otomatis",
+        "Nyalakan untuk Konvoiku Uji. Letaknya di Setelan, Aplikasi, Mulai otomatis di latar belakang.",
+        listOf(Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))),
+    )
+    "samsung" -> Merek(
+        "Jangan ditidurkan",
+        "Tambahkan Konvoiku Uji ke aplikasi yang tidak pernah tidur. Letaknya di Pengaturan, Perawatan perangkat, Baterai, Batas penggunaan latar belakang.",
+        listOf(Intent("com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY").setPackage("com.samsung.android.lool").putExtra("activity_type", 2)),
+    )
+    "infinix", "tecno", "itel" -> Merek(
+        "Mulai otomatis",
+        "Nyalakan untuk Konvoiku Uji. Letaknya di Pengaturan, Manajemen aplikasi, Setelan lainnya, Manajemen mulai otomatis.",
+        listOf(Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)),
+    )
+    else -> null
+}
 
 @SuppressLint("BatteryLife")
 private fun Context.syarat(mintaIzin: () -> Unit): List<Syarat> = buildList {
@@ -106,19 +128,27 @@ private fun Context.syarat(mintaIzin: () -> Unit): List<Syarat> = buildList {
         )
     }
     val p = getSharedPreferences("konvoiku", Context.MODE_PRIVATE)
-    if (XIAOMI && !p.getBoolean("mulai_otomatis", false)) {
+    val merek = merekIni()
+    if (merek != null && !p.getBoolean("setelan_merek", false)) {
         add(
-            Syarat("Mulai otomatis", "Khusus Xiaomi, Redmi, dan POCO. Nyalakan untuk Konvoiku Uji, lalu kembali ke sini.", "Buka") {
-                p.edit().putBoolean("mulai_otomatis", true).apply()
-                runCatching {
-                    startActivity(
-                        Intent().setComponent(
-                            ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
-                        ),
-                    )
-                }.onFailure { tentangAplikasi() }
+            Syarat(merek.nama, merek.langkah, "Buka") {
+                // Android tidak memberi tahu hasilnya, jadi cukup diingatkan sekali.
+                p.edit().putBoolean("setelan_merek", true).apply()
+                if (merek.buka.none { i -> runCatching { startActivity(i) }.isSuccess }) tentangAplikasi()
             },
         )
+    }
+}
+
+/** Coded PHY, mode jarak jauh Bluetooth. Belum dipakai, hanya ditampilkan supaya kelihatan HP mana yang punya. */
+private fun bluetoothJauh(c: Context): String {
+    val alat = c.getSystemService(BluetoothManager::class.java)?.adapter
+    // Kalau Bluetooth-nya mati, Android selalu menjawab tidak ada.
+    if (runCatching { alat?.isEnabled }.getOrNull() == false) return "Bluetooth jarak jauh: nyalakan Bluetooth untuk mengeceknya"
+    return when (runCatching { alat?.isLeCodedPhySupported }.getOrNull()) {
+        true -> "Bluetooth jarak jauh: ada"
+        false -> "Bluetooth jarak jauh: tidak ada"
+        null -> "Bluetooth jarak jauh: tidak diketahui"
     }
 }
 
@@ -137,7 +167,8 @@ fun LayarMulai(masalah: String?, buat: (satuWifi: Boolean) -> Unit, gabung: () -
     val minta = rememberLauncherForActivityResult(RequestMultiplePermissions()) { jawab ->
         segar++
         // Setelah dua kali ditolak Android tidak bertanya lagi, jadi langsung dibukakan pengaturannya.
-        if (jawab.values.none { it } && jawab.isNotEmpty()) {
+        val buntu = jawab.any { (izin, ya) -> !ya && (c as? Activity)?.shouldShowRequestPermissionRationale(izin) == false }
+        if (buntu) {
             runCatching {
                 c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", c.packageName, null)))
             }
@@ -217,7 +248,12 @@ fun LayarMulai(masalah: String?, buat: (satuWifi: Boolean) -> Unit, gabung: () -
         Box(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).clickable(enabled = siap) { buat(true) },
             Alignment.Center,
-        ) { Teks("Kedua HP sudah di WiFi yang sama", ukuran = 15.sp, tebal = FontWeight.SemiBold, warnanya = if (siap) warna.utama else warna.redup) }
+        ) { Teks("Pakai router atau WiFi yang sama", ukuran = 15.sp, tebal = FontWeight.SemiBold, warnanya = if (siap) warna.utama else warna.redup) }
+        Kartu {
+            Teks("HP ini", tebal = FontWeight.SemiBold)
+            Teks("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}", ukuran = 14.sp, warnanya = warna.redup)
+            Teks(remember(segar) { bluetoothJauh(c) }, ukuran = 14.sp, warnanya = warna.redup)
+        }
         if (catatan.isNotEmpty()) {
             Judul("Hasil tes", Modifier.padding(top = 6.dp))
             catatan.forEach { (f, h) ->

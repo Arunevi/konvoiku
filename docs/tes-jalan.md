@@ -20,6 +20,13 @@ Yang memegang HP saat motor jalan adalah **pembonceng**, bukan pengendara. Pilih
 
 Sama seperti tes 1, tapi jalan beriringan sekitar 10 menit. Sesekali jaraknya dilebarkan, lalu dirapatkan lagi.
 
+## Tes 3, kalau ada router kecil
+
+1. Sambungkan semua HP ke WiFi router itu. Router-nya tidak perlu internet. Kalau HP bertanya, pilih tetap tersambung.
+2. HP pertama menekan **Pakai router atau WiFi yang sama**, yang lain memindai QR-nya.
+
+Lebih dari dua HP juga boleh. Semuanya memindai QR yang sama.
+
 ## Hasilnya
 
 Layar **Hasil tes** muncul di tiap HP. Tekan **Bagikan** atau **Salin** di kedua HP, karena masing-masing mencatat suara yang dia terima.
