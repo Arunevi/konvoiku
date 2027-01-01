@@ -26,13 +26,14 @@ for n in [n for n in semua if re.search(nama + "\"", n)] + [n for n in semua if 
     print((a + c) // 2, (b + d) // 2)
     break' "$1"
 }
-# Mengetuk teks yang tampil. Menunggu sampai 10 detik kalau belum muncul.
+# Mengetuk teks yang tampil. Kalau belum ada, menunggu sambil menggulir ke bawah.
 klik() {
   local at=""
   for _ in 1 2 3 4 5; do
     at=$(letak "$1")
     [ -n "$at" ] && { a shell input tap $at; return 0; }
     sleep 1
+    a shell input swipe 540 1700 540 1100 250
   done
   echo "TIDAK KETEMU di $S: $1"
   return 1

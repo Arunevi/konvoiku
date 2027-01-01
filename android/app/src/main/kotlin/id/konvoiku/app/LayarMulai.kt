@@ -206,7 +206,7 @@ fun LayarMulai(masalah: String?, buat: (satuWifi: Boolean) -> Unit, gabung: () -
             Spacer(Modifier.height(8.dp))
             BasicTextField(
                 isian,
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(warna.latar).padding(16.dp)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(warna.latar)
                     .semantics { contentDescription = "Nama" },
                 inputTransformation = InputTransformation.maxLength(20),
                 textStyle = TextStyle(warna.tulisan, 18.sp, FontWeight.SemiBold),
@@ -215,7 +215,7 @@ fun LayarMulai(masalah: String?, buat: (satuWifi: Boolean) -> Unit, gabung: () -
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                 onKeyboardAction = { fokus.clearFocus() },
                 decorator = { dalam ->
-                    Box {
+                    Box(Modifier.padding(16.dp)) {
                         if (nama.isEmpty()) Teks("Misalnya Budi", warnanya = warna.redup, ukuran = 18.sp)
                         dalam()
                     }
