@@ -177,9 +177,8 @@ private fun BarisTeman(t: StatusTeman) = Kartu(dalam = androidx.compose.foundati
 @Composable
 private fun Meteran(isi: Float) {
     val n by animateFloatAsState(isi.coerceIn(0f, 1f), tween(160), label = "keras")
-    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(warna.garis)
-            .semantics { contentDescription = "Keras suara ${(isi * 100).roundToInt()}" },
-    ) {
+    val ket = "Keras suara ${(isi * 100).roundToInt()}"
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(warna.garis).semantics { contentDescription = ket }) {
         Box(Modifier.fillMaxWidth(n).fillMaxHeight().background(warna.utama))
     }
 }
