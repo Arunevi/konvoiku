@@ -44,21 +44,25 @@ done
 S=$A; shot 02-siap 1
 
 echo "== hotspot dari aplikasi"
-klik "Buat rombongan"
-sleep 6
-shot 03-hotspot 0
-t=$(tulisan); echo "$t" | head -20
-if grep -q "Teman memindai ini" <<< "$t"; then
-  benar "hotspot aplikasi menyala di emulator A"
-  python3 alat/baca_qr.py "$out/03-hotspot.png" | sed -E 's/&(k|s|w)=[^&]*/\&\1=(ada)/g'
-else
-  echo "CATATAN hotspot aplikasi tidak menyala di emulator ini"
-fi
-a shell dumpsys wifi 2>/dev/null | grep -iE "LocalOnlyHotspot|lohs|mApInterfaceName|ApBand|apBand" | head -8
-tahan "Tahan untuk selesai" 1700
-sleep 3
-shot 04-tanpa-teman 0
-a shell input keyevent BACK; sleep 1
+for S in $A $B; do
+  n=$([ $S = $A ] && echo A || echo B)
+  klik "Buat rombongan"
+  sleep 7
+  shot 03-hotspot-$n 0
+  t=$(tulisan)
+  if grep -q "Teman memindai ini" <<< "$t"; then
+    benar "hotspot aplikasi menyala di emulator $n"
+    python3 alat/baca_qr.py "$out/03-hotspot-$n.png" | sed -E 's/&(k|s|w)=[^&]*/\&\1=(ada)/g'
+  else
+    echo "CATATAN hotspot aplikasi tidak menyala di emulator $n: $(grep -m1 -iE "hotspot|saluran" <<< "$t")"
+    a logcat -d | grep -iE "Konvoiku *:|softap|lohs|LocalOnly|HalDevMgr|WifiApConfig" | tail -15 | cut -c1-200
+  fi
+  tahan "Tahan untuk selesai" 1700
+  sleep 3
+  [ $S = $A ] && shot 04-tanpa-teman 0
+  a shell input keyevent BACK; sleep 1
+done
+S=$A
 
 echo "== dua HP di satu jaringan"
 klik "Pakai router atau WiFi yang sama"
@@ -83,6 +87,7 @@ S=$A; shot 08-pusat 0
 t=$(tulisan); ada "Budi melihat Sari tersambung" "^Sari$" "$t"; ada "jaraknya 10 meter" "^(9|10|11) m$" "$t"
 
 echo "== suara sungguhan lewat mikrofon dan pengeras suara emulator"
+pactl list short source-outputs; pactl list short sink-inputs
 parec -d dengarA.monitor --rate=16000 --channels=1 --format=s16le > /tmp/dengarA.raw & r1=$!
 parec -d dengarB.monitor --rate=16000 --channels=1 --format=s16le > /tmp/dengarB.raw & r2=$!
 sleep 14; kill $r1 $r2

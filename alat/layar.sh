@@ -1,7 +1,12 @@
 # Memakai layar emulator seperti jari. Dipanggil dengan `. alat/layar.sh` setelah $out diisi.
 # Semua fungsi memakai emulator di $S, misalnya S=emulator-5554.
 a() { adb -s "$S" "$@"; }
-shot() { sleep "${2:-1.2}"; a exec-out screencap -p > "$out/$1.png"; echo "gambar $1"; }
+# Menyimpan gambar layar, dan langsung memeriksa susunannya.
+shot() {
+  sleep "${2:-1.2}"
+  a exec-out screencap -p > "$out/$1.png"
+  dump | python3 alat/periksa_layar.py "$1" 1080 2400 420
+}
 dump() { a shell "uiautomator dump /sdcard/layar.xml >/dev/null 2>&1; cat /sdcard/layar.xml"; }
 letak() {
   dump | python3 -c '

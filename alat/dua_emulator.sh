@@ -19,8 +19,8 @@ gambarA="system-images;android-36;google_apis;x86_64" gambarB="system-images;and
 (yes || true) | sdkmanager --install emulator "$gambarA" "$gambarB" > /dev/null
 nyala() {
   echo no | avdmanager create avd -n "uji$1" -k "$2" -d pixel_6 > /dev/null
-  PULSE_SOURCE=mik$1.monitor PULSE_SINK=dengar$1 nohup emulator -avd "uji$1" -port "$3" -no-window -audio pa -allow-host-audio -no-boot-anim \
-    -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 -cores 2 -feature WiFiPacketStream > "emulator$1.log" 2>&1 < /dev/null &
+  QEMU_AUDIO_DRV=pa PULSE_SOURCE=mik$1.monitor PULSE_SINK=dengar$1 nohup emulator -avd "uji$1" -port "$3" -no-window -audio pa -allow-host-audio -no-boot-anim \
+    -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 -cores 2 > "emulator$1.log" 2>&1 < /dev/null &
 }
 nyala A "$gambarA" 5554
 nyala B "$gambarB" 5556
@@ -32,3 +32,5 @@ for s in emulator-5554 emulator-5556; do
   done
   [ -n "$siap" ] || { tail -30 emulator*.log; adb devices; exit 1; }
 done
+grep -iE "audio|pulse|wifi|netsim" emulatorA.log | head -12 || true
+pactl list short clients || true
