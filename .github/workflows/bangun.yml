@@ -61,8 +61,12 @@ jobs:
           path: ${{ runner.temp }}/uji/konvoiku-uji.apk
 
   berdua:
-    name: Dua emulator
+    name: ${{ matrix.uji == 'berdua' && 'Jalan berdua' || 'Hotspot dan suara' }}
     needs: apk
+    strategy:
+      fail-fast: false
+      matrix:
+        uji: [berdua, hotspot]
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -72,12 +76,12 @@ jobs:
           name: konvoiku-uji
           path: apk
       - run: alat/dua_emulator.sh
-      - name: Jalan berdua
-        run: alat/uji_berdua.sh apk/konvoiku-uji.apk hasil
+      - name: Uji
+        run: alat/uji_${{ matrix.uji }}.sh apk/konvoiku-uji.apk hasil
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gambar
+          name: gambar-${{ matrix.uji }}
           path: |
             hasil
             emulator*.log

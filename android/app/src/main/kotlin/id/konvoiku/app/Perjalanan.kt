@@ -150,7 +150,12 @@ class Perjalanan : Service() {
             tampilkan(Wifi(ssid, sandi))
         }, mati = { alasan ->
             m.kejadian(alasan)
-            papan.update { it.copy(kode = null, masalah = alasan, bisaUlang = true) }
+            papan.update {
+                it.copy(
+                    kode = null, bisaUlang = true,
+                    masalah = "$alasan. Kalau tetap gagal, nyalakan hotspot dari pengaturan HP, selesaikan ini, lalu pilih Pakai router atau WiFi yang sama.",
+                )
+            }
             ucap?.katakan("Hotspot mati. Buka aplikasinya untuk menyalakan lagi.", false)
         }).also { it.nyalakan() }
     }

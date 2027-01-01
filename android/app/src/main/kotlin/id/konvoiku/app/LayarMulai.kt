@@ -36,10 +36,14 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -160,7 +164,9 @@ fun lama(detik: Int): String = if (detik < 60) "$detik detik" else "${detik / 60
 fun LayarMulai(masalah: String?, buat: (satuWifi: Boolean) -> Unit, gabung: () -> Unit, hasil: (String) -> Unit) {
     val c = LocalContext.current
     val simpan = remember { Simpanan(c) }
-    var nama by remember { mutableStateOf(simpan.nama) }
+    val isian = rememberTextFieldState(simpan.nama)
+    val nama = isian.text.toString()
+    LaunchedEffect(nama) { simpan.nama = nama }
     var letak by remember { mutableStateOf(simpan.letak) }
     var segar by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { segar++ }
@@ -199,16 +205,16 @@ fun LayarMulai(masalah: String?, buat: (satuWifi: Boolean) -> Unit, gabung: () -
             Teks("Namamu di rombongan", tebal = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             BasicTextField(
-                nama,
-                { nama = it.take(20); simpan.nama = nama },
+                isian,
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(warna.latar).padding(16.dp)
                     .semantics { contentDescription = "Nama" },
+                inputTransformation = InputTransformation.maxLength(20),
                 textStyle = TextStyle(warna.tulisan, 18.sp, FontWeight.SemiBold),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 cursorBrush = SolidColor(warna.utama),
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions { fokus.clearFocus() },
-                decorationBox = { dalam ->
+                onKeyboardAction = { fokus.clearFocus() },
+                decorator = { dalam ->
                     Box {
                         if (nama.isEmpty()) Teks("Misalnya Budi", warnanya = warna.redup, ukuran = 18.sp)
                         dalam()
