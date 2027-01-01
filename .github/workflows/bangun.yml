@@ -1,0 +1,60 @@
+name: Bangun
+on:
+  push:
+    branches: ["dev/**", main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inti:
+    name: Inti Rust
+    # HP memakai prosesor ARM, jadi diuji di sana juga.
+    strategy:
+      fail-fast: false
+      matrix:
+        mesin: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.mesin }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: inti-${{ matrix.mesin }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --release --all-targets -- -D warnings
+      - run: cargo test --locked --release
+
+  apk:
+    name: Aplikasi Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+    steps:
+      - uses: actions/checkout@v5
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            target
+          key: apk-${{ hashFiles('Cargo.lock', 'android/gradle/**') }}-${{ github.sha }}
+          restore-keys: apk-${{ hashFiles('Cargo.lock', 'android/gradle/**') }}-
+      - name: Bangun APK
+        working-directory: android
+        run: |
+          ./gradlew :app:assembleRelease -Pabi=arm64-v8a,x86_64 --stacktrace
+          mkdir -p "$RUNNER_TEMP/uji" && cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/uji/konvoiku-uji.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: konvoiku-uji
+          path: ${{ runner.temp }}/uji/konvoiku-uji.apk
