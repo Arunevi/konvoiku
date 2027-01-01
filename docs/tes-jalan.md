@@ -4,7 +4,7 @@ Yang memegang HP saat motor jalan adalah **pembonceng**, bukan pengendara. Pilih
 
 ## Persiapan, sekali saja
 
-1. Pasang file `konvoiku-uji.apk` di dua HP, lalu buka aplikasinya.
+1. Di tiap HP, buka [halaman rilis](https://github.com/Arunevi/konvoiku/releases), unduh file `.apk` terbaru, lalu pasang. Kalau Android bertanya, izinkan pemasangan dari browser itu.
 2. Isi nama, pilih letak HP, dan selesaikan semua yang muncul di **Siapkan HP dulu**.
 3. Pasang earphone yang ada mikrofonnya, kabel atau Bluetooth. Tanpa earphone suaranya keluar dari pengeras suara HP.
 

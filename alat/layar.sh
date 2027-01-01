@@ -1,6 +1,6 @@
 # Memakai layar emulator seperti jari. Dipanggil dengan `. alat/layar.sh` setelah $apk dan $out diisi.
 # Semua fungsi memakai emulator di $S, yaitu $A (HP pusat) atau $B (HP teman).
-app=id.konvoiku.uji
+app=id.konvoiku.app
 A=emulator-5554 B=emulator-5556
 gagal=0
 udara=

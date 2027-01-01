@@ -1,0 +1,56 @@
+# Membangun APK dan menerbitkannya di halaman Releases. Dijalankan manual dari main.
+name: Rilis
+on:
+  workflow_dispatch:
+    inputs:
+      uji:
+        description: Tandai sebagai versi uji
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: rilis
+
+jobs:
+  rilis:
+    name: Rilis APK
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+    steps:
+      - uses: actions/checkout@v5
+      - uses: gradle/actions/wrapper-validation@v4
+      - name: Siapkan kunci tanda tangan
+        env:
+          KEYSTORE: ${{ secrets.KONVOIKU_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.KONVOIKU_KEY_PASSWORD }}
+        run: |
+          # Tanpa kunci tetap, versi berikutnya tidak bisa dipasang menimpa yang ini. Lebih baik berhenti.
+          [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ] || { echo "Kunci tanda tangan belum ada. Jalankan alat/buat_kunci.sh dulu." >&2; exit 1; }
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/kunci.p12"
+          PASS=$PASSWORD keytool -list -keystore "$RUNNER_TEMP/kunci.p12" -storetype PKCS12 -storepass:env PASS -alias konvoiku > /dev/null
+          echo "KONVOIKU_KEYSTORE=$RUNNER_TEMP/kunci.p12" >> "$GITHUB_ENV"
+      - name: Bangun APK
+        working-directory: android
+        env:
+          KONVOIKU_KEY_PASSWORD: ${{ secrets.KONVOIKU_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease -Pabi=arm64-v8a --stacktrace
+      - name: Terbitkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UJI: ${{ inputs.uji }}
+        run: |
+          versi=$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' android/app/build.gradle.kts)
+          catatan="alat/catatan-rilis/$versi.md"
+          [ -s "$catatan" ] || { echo "Belum ada $catatan." >&2; exit 1; }
+          apk="Konvoiku-$versi.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk" | tee tanda.txt | head -3
+          grep -q 'certificate DN: CN=Konvoiku$' tanda.txt || { echo "APK tidak memakai kunci Konvoiku." >&2; exit 1; }
+          sha256sum "$apk"; ls -l "$apk"
+          judul="Konvoiku $versi" tanda=()
+          if [ "$UJI" = true ]; then judul="$judul (versi uji)"; tanda=(--prerelease); fi
+          gh release create "v$versi" "$apk" --target "$GITHUB_SHA" --title "$judul" --notes-file "$catatan" "${tanda[@]}"

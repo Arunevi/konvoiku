@@ -34,7 +34,9 @@ Butuh Rust, CMake, JDK 21, dan Android SDK dengan NDK.
 
 ```bash
 cargo test --release                      # inti
-cd android && ./gradlew :app:assembleRelease   # APK, ditandatangani kunci debug
+cd android && ./gradlew :app:assembleRelease   # APK
 ```
 
-`alat/uji_berdua.sh` memasang APK di dua emulator dan menjalankan satu perjalanan penuh, lengkap dengan suara dan jaringan yang sengaja diganggu. GitHub Actions menjalankannya di setiap perubahan.
+Rilis dibuat workflow **Rilis** dari `main`. Kuncinya ada di GitHub Secrets, dibuat sekali dengan `alat/buat_kunci.sh`. Untuk versi baru, naikkan `versionName` di `android/app/build.gradle.kts` dan tulis `alat/catatan-rilis/<versi>.md`.
+
+`alat/uji_berdua.sh` dan `alat/uji_hotspot.sh` memasang APK di dua emulator lalu menjalankan perjalanan penuh dengan jaringan yang sengaja diganggu, hotspot, dan suara. GitHub Actions menjalankannya di setiap perubahan.

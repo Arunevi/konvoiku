@@ -37,7 +37,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/tanpa_cadangan"
         android:icon="@mipmap/ic_launcher"
-        android:label="Konvoiku Uji"
+        android:label="Konvoiku"
         android:supportsRtl="true"
         android:theme="@style/Konvoiku">
         <activity

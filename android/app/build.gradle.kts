@@ -4,26 +4,37 @@ plugins {
 }
 
 val abis = providers.gradleProperty("abi").getOrElse("arm64-v8a").split(",")
+val kunci: String? = System.getenv("KONVOIKU_KEYSTORE")
 val inti = layout.buildDirectory.dir("inti").get().asFile
 
 android {
     namespace = "id.konvoiku.app"
     compileSdk = 37
     defaultConfig {
-        // Nama paketnya beda dari aplikasi jadi nanti, supaya keduanya bisa terpasang bersamaan.
-        applicationId = "id.konvoiku.uji"
+        applicationId = "id.konvoiku.app"
         minSdk = 29
         targetSdk = 36
         versionName = "0.1.0"
-        versionCode = 1
+        // Dihitung dari nama versi, jadi selalu naik.
+        versionCode = versionName!!.split(".").fold(0) { n, s -> n * 100 + s.toInt() }
         ndk { abiFilters += abis }
     }
     buildFeatures.buildConfig = true
+    // Kunci tetap hanya ada di GitHub Secrets. Tanpa itu, hasilnya ditandatangani kunci debug.
+    signingConfigs {
+        if (kunci != null) create("tetap") {
+            storeFile = file(kunci)
+            storeType = "PKCS12"
+            storePassword = System.getenv("KONVOIKU_KEY_PASSWORD")
+            keyAlias = "konvoiku"
+            keyPassword = System.getenv("KONVOIKU_KEY_PASSWORD")
+        }
+    }
     buildTypes {
         release {
-            // Versi uji: kunci debug, dan kodenya tidak dikecilkan supaya catatan galatnya terbaca.
+            // Kodenya tidak dikecilkan, supaya catatan galat dari HP sungguhan terbaca.
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("tetap") ?: signingConfigs.getByName("debug")
         }
     }
     sourceSets.getByName("main") {

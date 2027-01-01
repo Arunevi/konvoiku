@@ -94,17 +94,17 @@ private class Merek(val nama: String, val langkah: String, val buka: List<Intent
 private fun merekIni(): Merek? = when (Build.MANUFACTURER.lowercase()) {
     "xiaomi", "redmi", "poco" -> Merek(
         "Mulai otomatis",
-        "Nyalakan untuk Konvoiku Uji. Letaknya di Setelan, Aplikasi, Mulai otomatis di latar belakang.",
+        "Nyalakan untuk Konvoiku. Letaknya di Setelan, Aplikasi, Mulai otomatis di latar belakang.",
         listOf(Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))),
     )
     "samsung" -> Merek(
         "Jangan ditidurkan",
-        "Tambahkan Konvoiku Uji ke aplikasi yang tidak pernah tidur. Letaknya di Pengaturan, Perawatan perangkat, Baterai, Batas penggunaan latar belakang.",
+        "Tambahkan Konvoiku ke aplikasi yang tidak pernah tidur. Letaknya di Pengaturan, Perawatan perangkat, Baterai, Batas penggunaan latar belakang.",
         listOf(Intent("com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY").setPackage("com.samsung.android.lool").putExtra("activity_type", 2)),
     )
     "infinix", "tecno", "itel" -> Merek(
         "Mulai otomatis",
-        "Nyalakan untuk Konvoiku Uji. Letaknya di Pengaturan, Manajemen aplikasi, Setelan lainnya, Manajemen mulai otomatis.",
+        "Nyalakan untuk Konvoiku. Letaknya di Pengaturan, Manajemen aplikasi, Setelan lainnya, Manajemen mulai otomatis.",
         listOf(Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)),
     )
     else -> null

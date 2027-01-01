@@ -53,12 +53,12 @@ jobs:
         working-directory: android
         run: |
           ./gradlew :app:assembleRelease -Pabi=arm64-v8a,x86_64 --stacktrace
-          mkdir -p "$RUNNER_TEMP/uji" && cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/uji/konvoiku-uji.apk"
-          ls -l "$RUNNER_TEMP/uji"; sha256sum "$RUNNER_TEMP/uji/konvoiku-uji.apk"
+          mkdir -p "$RUNNER_TEMP/uji" && cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/uji/konvoiku.apk"
+          ls -l "$RUNNER_TEMP/uji"; sha256sum "$RUNNER_TEMP/uji/konvoiku.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: konvoiku-uji
-          path: ${{ runner.temp }}/uji/konvoiku-uji.apk
+          name: konvoiku-apk
+          path: ${{ runner.temp }}/uji/konvoiku.apk
 
   berdua:
     name: ${{ matrix.uji == 'berdua' && 'Jalan berdua' || 'Hotspot dan suara' }}
@@ -73,11 +73,11 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
-          name: konvoiku-uji
+          name: konvoiku-apk
           path: apk
       - run: alat/dua_emulator.sh
       - name: Uji
-        run: alat/uji_${{ matrix.uji }}.sh apk/konvoiku-uji.apk hasil
+        run: alat/uji_${{ matrix.uji }}.sh apk/konvoiku.apk hasil
       - uses: actions/upload-artifact@v4
         if: always()
         with:
