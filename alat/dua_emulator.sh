@@ -5,8 +5,8 @@ set -eo pipefail
 sudo chmod 666 /dev/kvm
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 echo "$PATH" | tr ':' '\n' | grep "$ANDROID_HOME" >> "$GITHUB_PATH"
-(sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg > /dev/null) &
-python3 -m pip install --quiet opencv-python-headless numpy pystoi grpcio grpcio-tools &
+(sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg > /dev/null) & paket=$!
+python3 -m pip install --quiet opencv-python-headless numpy pystoi grpcio grpcio-tools & pustaka=$!
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 gambarA="system-images;android-36;google_apis;x86_64" gambarB="system-images;android-35;google_apis;x86_64"
@@ -26,7 +26,8 @@ for s in emulator-5554 emulator-5556; do
   done
   [ -n "$siap" ] || { tail -30 emulator*.log; adb devices; exit 1; }
 done
-wait %1 %2
+wait $paket
+wait $pustaka
 mkdir -p /tmp/grpc
 python3 -m grpc_tools.protoc -I "$ANDROID_HOME/emulator/lib" --python_out=/tmp/grpc --grpc_python_out=/tmp/grpc emulator_controller.proto
 grep -iE "grpc|audio" emulatorA.log | head -6 || true
