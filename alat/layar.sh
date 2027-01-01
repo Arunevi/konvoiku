@@ -61,7 +61,9 @@ pasang() {
     sleep 1
     klik Nama; sleep 1
     a shell input text "$([ $S = $A ] && echo Budi || echo Sari)"
-    a shell input keyevent 66
+    sleep 1
+    # Papan ketiknya ditutup, supaya tidak menutupi tombol. BACK hanya ditekan kalau papan ketiknya memang terbuka.
+    a shell dumpsys input_method | grep -q "mInputShown=true" && a shell input keyevent 4
     sleep 1
   done
   S=$A; shot 02-siap 1
