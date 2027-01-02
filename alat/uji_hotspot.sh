@@ -18,19 +18,17 @@ sleep 5
 for S in $A $B; do a shell cmd media_session volume --stream 0 --set 15 | tail -1; done
 # bunyi <ya|tidak> <keterangan>: apakah suara teman keluar dari HP $S dalam 6 detik terakhir.
 bunyi() {
-  local n db
+  local n db jam
   sleep 8
-  read -r n db < <(a shell dumpsys media.audio_flinger | python3 alat/daya_suara.py "$(a shell date '+%m-%d\ %H:%M:%S')" 6)
+  # Jamnya diambil lebih dulu. Di dalam pipa, adb ikut memakan isi dumpsys.
+  jam=$(a shell date '+%m-%d\ %H:%M:%S')
+  read -r n db < <(a shell dumpsys media.audio_flinger | python3 alat/daya_suara.py "$jam" 6)
   if { [ "$1" = ya ] && [ "$n" -ge 4 ]; } || { [ "$1" = tidak ] && [ "$n" -le 1 ]; }; then benar "$2 ($n dari 6 detik, $db dB)"; else
     salah "$2 ($n dari 6 detik, $db dB)"
-    a shell dumpsys media.audio_flinger | grep -A4 "power history (resolution: 1000" | cut -c1-180 | head -12
-    for S in $A $B; do
-      echo "--- $S"
-      a shell dumpsys audio | grep -iE "^ *session:|silenced|^- mode \(" | cut -c1-220 | tail -8
-      a shell dumpsys activity services $app | grep -iE "isForeground|WhileInUse|types=" | cut -c1-200 | head -8
-      a shell dumpsys media.audio_flinger | awk '/Input thread/{p=1} /Output thread/{p=0} p' | grep -A8 -E "Input thread|power history .resolution: 1000|Active|^ +Id" | cut -c1-170 | head -50
-      a logcat -d | grep -iE "Konvoiku *:|APM_|silenc|AudioFlinger|ForegroundService" | grep -v "createTrack" | tail -14 | cut -c1-200
-    done
+    a shell dumpsys media.audio_flinger | awk '/Output thread/{p=1} /Input thread/{p=0} p' | awk '/history .resolution: 1000/{q=1} /history .resolution: 50|^ *Type/{q=0} q' | cut -c1-110 | tail -12
+    tulisan | grep -iE "suara|mikrofon|putus"
+    a shell dumpsys audio | grep -iE "silenced" | cut -c1-200 | tail -3
+    a logcat -d | grep -iE "Konvoiku *:|silenc" | tail -8 | cut -c1-200
   fi
 }
 pasang
@@ -96,7 +94,7 @@ else
 fi
 
 echo "== suara dari mikrofon ke pengeras suara"
-for S in $A $B; do a shell dumpsys audio | grep -iE "^- mode|Mode owner|setMode|MODE_IN_COMM|setCommunicationDevice" | cut -c1-200 | head -14; done
+for S in $A $B; do ada "Android masuk mode telepon di $S" "Actual mode = MODE_IN_COMMUNICATION" "$(a shell dumpsys audio | grep -i "actual mode")"; done
 S=$A; bunyi ya "suara Sari keluar di HP Budi"
 S=$B; bunyi ya "suara Budi keluar di HP Sari"
 S=$B; klik "Bisukan mikrofon"
