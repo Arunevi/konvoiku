@@ -78,3 +78,11 @@ periksa_mati() {
     fi
   done
 }
+# Menggambar layar $1 dan membaca QR-nya ke $kode. Kalau layarnya masih bergerak saat digambar, dicoba lagi.
+ambil_qr() {
+  for _ in 1 2 3; do
+    shot "$1" 1
+    kode=$(python3 alat/baca_qr.py "$out/$1.png") && return 0
+  done
+  return 1
+}

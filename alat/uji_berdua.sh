@@ -13,8 +13,7 @@ pasang
 echo "== dua HP di satu jaringan"
 klik "Pakai router atau WiFi yang sama"
 sleep 4
-shot 05-qr 0
-kode=$(python3 alat/baca_qr.py "$out/05-qr.png")
+ambil_qr 05-qr
 ada "QR di layar terbaca" "^konvoiku://gabung" "${kode%%&k=*}"
 # Emulator tidak saling terhubung. Paketnya dibelokkan lewat udara buatan di komputer.
 adb -s $A emu redir add udp:47770:47770
