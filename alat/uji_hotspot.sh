@@ -21,16 +21,9 @@ bunyi() {
   local n db
   sleep 8
   read -r n db < <(a shell dumpsys media.audio_flinger | python3 alat/daya_suara.py "$(a shell date '+%m-%d\ %H:%M:%S')" 6)
+  riwayat
   if { [ "$1" = ya ] && [ "$n" -ge 4 ]; } || { [ "$1" = tidak ] && [ "$n" -le 1 ]; }; then benar "$2 ($n dari 6 detik, $db dB)"; else
     salah "$2 ($n dari 6 detik, $db dB)"
-    a shell dumpsys media.audio_flinger | grep -A4 "power history (resolution: 1000" | cut -c1-180 | head -12
-    for S in $A $B; do
-      echo "--- $S"
-      a shell dumpsys audio | grep -iE "^ *session:|silenced|^- mode \(" | cut -c1-220 | tail -8
-      a shell dumpsys activity services $app | grep -iE "isForeground|WhileInUse|types=" | cut -c1-200 | head -8
-      a shell dumpsys media.audio_flinger | awk '/Input thread/{p=1} /Output thread/{p=0} p' | grep -A8 -E "Input thread|power history .resolution: 1000|Active|^ +Id" | cut -c1-170 | head -50
-      a logcat -d | grep -iE "Konvoiku *:|APM_|silenc|AudioFlinger|ForegroundService" | grep -v "createTrack" | tail -14 | cut -c1-200
-    done
   fi
 }
 pasang
@@ -72,7 +65,19 @@ if [ -n "$kode" ]; then
   fi
 fi
 
-if [ "${lewat:-}" != hotspot ]; then
+if [ "${lewat:-}" = hotspot ]; then
+  echo "== hotspot hilang lalu disambung lagi"
+  # WiFi HP teman dimatikan sebentar, seperti keluar jangkauan.
+  a shell cmd wifi set-wifi-enabled disabled; sleep 8
+  shot 06-hilang 0
+  ada "putusnya kelihatan" "Suara terputus" "$(tulisan)"
+  a shell cmd wifi set-wifi-enabled enabled
+  for i in $(seq 15); do sleep 3; t=$(tulisan); grep -q "Suara lancar" <<< "$t" && break; done
+  if grep -q "Suara lancar" <<< "$t"; then benar "tersambung lagi sendiri setelah $((i * 3)) detik"; else
+    echo "CATATAN belum tersambung lagi dalam 45 detik"; echo "$t" | head; a logcat -d | grep -iE "Konvoiku *:|WifiNetworkFactory" | tail -15 | cut -c1-200
+  fi
+  shot 07-sambung-lagi 0
+else
   echo "== suara dicoba lewat jaringan biasa"
   for S in $B $A; do tahan "Tahan untuk selesai" 1700; sleep 3; a shell input keyevent BACK; a shell input keyevent BACK; a shell am start -n $app/id.konvoiku.app.MainActivity > /dev/null 2>&1; done
   S=$A; a shell cmd wifi set-wifi-enabled enabled; sleep 8
@@ -84,15 +89,18 @@ if [ "${lewat:-}" != hotspot ]; then
 fi
 
 echo "== suara dari mikrofon ke pengeras suara"
+riwayat() { local S; for S in $A $B; do echo "--- $S $(a shell date +%H:%M:%S)"; a shell dumpsys media.audio_flinger | awk '/Output thread/{p=1} /Input thread/{p=0} p' | awk '/history .resolution: 1000/{q=1;next} /history|^ *Type|Tracks/{q=0} q' | cut -c1-110 | tail -5; tulisan | grep -iE "keras|suara|mikrofon|putus" | tr '\n' '|'; echo; done; }
 for S in $A $B; do a shell dumpsys audio | grep -iE "^- mode|Mode owner|setMode|MODE_IN_COMM|setCommunicationDevice" | cut -c1-200 | head -14; done
-
-riwayat() { for S in $A $B; do echo "--- $S $(a shell date +%H:%M:%S)"; a shell dumpsys media.audio_flinger | awk '/Output thread/{p=1} /Input thread/{p=0} p' | awk '/history .resolution: 1000/{q=1;next} /history|^ *Type|Tracks/{q=0} q' | cut -c1-110; tulisan | grep -iE "keras|suara|mikrofon|putus" | tr '\n' '|'; echo; done; }
-sleep 10; riwayat
-S=$B; klik "Bisukan mikrofon"; sleep 12; riwayat
-S=$B; klik "Mikrofon mati"; sleep 12; riwayat; sleep 10; riwayat
-adb -s $A shell 'ps -T -p $(pidof id.konvoiku.app) -o TID,NAME,PCPU,TIME | grep -iE "pengeras|mikrofon|jalur|utas|konvoi"; top -b -n1 | head -12'
-adb -s $A shell dumpsys media.audio_flinger | grep -B3 -A6 "Tracks of which" | cut -c1-200 | head -40
-for S in $A $B; do a shell input keyevent 223; done; sleep 25; riwayat; sleep 15; riwayat
+S=$A; bunyi ya "suara Sari keluar di HP Budi"
+S=$B; bunyi ya "suara Budi keluar di HP Sari"
+S=$B; klik "Bisukan mikrofon"
+S=$A; bunyi tidak "HP Budi diam waktu Sari membisukan mikrofonnya"
+S=$B; klik "Mikrofon mati"
+S=$A; bunyi ya "suara Sari keluar lagi"
+echo "== lagi dengan layar mati"
+for S in $A $B; do a shell input keyevent 223; done; sleep 30
+S=$A; bunyi ya "layar mati, suara Sari keluar di HP Budi"
+S=$B; bunyi ya "layar mati, suara Budi keluar di HP Sari"
 for S in $A $B; do a shell input keyevent 224; a shell wm dismiss-keyguard; tahan "Tahan untuk selesai" 1700; sleep 2; tulisan | grep -E "Bagus sampai|Total|putus|Jarak|Menit"; done
 periksa_mati
 exit $gagal
