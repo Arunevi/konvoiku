@@ -29,13 +29,14 @@ class Suara(
     private val kirim: (ByteArray) -> Unit,
     private val ambil: () -> ByteArray,
     private val lewat: (nama: String) -> Unit,
+    private val kabar: (String) -> Unit,
 ) {
     private val audio = context.applicationContext.getSystemService(AudioManager::class.java)
     private val utama = Handler(Looper.getMainLooper())
     @Volatile private var jalan = false
     private val utas = mutableListOf<Thread>()
 
-    /** Mikrofon benar-benar memberi suara. */
+    /** Mikrofon benar-benar memberi suara, tidak dipakai atau dibungkam aplikasi lain. */
     @Volatile var mikrofonHidup = false
         private set
 
@@ -107,6 +108,7 @@ class Suara(
                     if (AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(r.audioSessionId)?.apply { enabled = true } else null,
                     if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(r.audioSessionId)?.apply { enabled = true } else null,
                 )
+                var putaran = 0
                 while (jalan) {
                     var n = 0
                     while (n < BITA) {
@@ -115,7 +117,12 @@ class Suara(
                         n += k
                     }
                     if (n < BITA) break
-                    mikrofonHidup = true
+                    // Saat aplikasi lain atau Android membungkam mikrofon, isinya nol tanpa kesalahan apa pun. Diperiksa tiap detik.
+                    if (putaran++ % 50 == 0) {
+                        val hidup = r.activeRecordingConfiguration?.isClientSilenced != true
+                        if (hidup != mikrofonHidup && putaran > 1) kabar(if (hidup) "Mikrofon bisa dipakai lagi" else "Mikrofon dibungkam Android")
+                        mikrofonHidup = hidup
+                    }
                     kirim(wadah)
                 }
                 olah.forEach { it.release() }

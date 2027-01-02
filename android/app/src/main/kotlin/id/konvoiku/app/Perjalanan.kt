@@ -110,7 +110,7 @@ class Perjalanan : Service() {
             papan.value = Keadaan(jalan = true, pusat = u == null, satuWifi = satuWifi || u?.wifi == null && u != null, mulai = SystemClock.elapsedRealtime())
             tahanBangun()
             ucap = Ucap(this)
-            suara = Suara(this, m::kirimSuara, m::ambilSuara) { nama -> papan.update { it.copy(suara = nama) } }.also { it.mulai() }
+            suara = Suara(this, m::kirimSuara, m::ambilSuara, { nama -> papan.update { it.copy(suara = nama) } }, m::kejadian).also { it.mulai() }
             dengarkanGps()
             if (u == null) jadiPusat(m, rahasia, simpan.nama, satuWifi) else gabung(m, u)
             utama.postDelayed(::detak, 500)

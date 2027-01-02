@@ -19,10 +19,16 @@ bunyi() {
   local n db
   sleep 8
   read -r n db < <(a shell dumpsys media.audio_flinger | python3 alat/daya_suara.py "$(a shell date '+%m-%d\ %H:%M:%S')" 6)
-  if [ "$1" = ya ] && [ "$n" -ge 4 ] || [ "$1" = tidak ] && [ "$n" -le 1 ]; then benar "$2 ($n dari 6 detik, $db dB)"; else
+  if { [ "$1" = ya ] && [ "$n" -ge 4 ]; } || { [ "$1" = tidak ] && [ "$n" -le 1 ]; }; then benar "$2 ($n dari 6 detik, $db dB)"; else
     salah "$2 ($n dari 6 detik, $db dB)"
     a shell dumpsys media.audio_flinger | grep -A4 "power history (resolution: 1000" | cut -c1-180 | head -12
-    a logcat -d | grep -iE "Konvoiku *:|audio@|audio.*hal|AudioFlinger" | tail -12 | cut -c1-180
+    for S in $A $B; do
+      echo "--- $S"
+      a shell dumpsys audio | grep -iE "^ *session:|silenced|^- mode \(" | cut -c1-220 | tail -8
+      a shell dumpsys activity services $app | grep -iE "isForeground|WhileInUse|types=" | cut -c1-200 | head -8
+      a shell dumpsys media.audio_flinger | awk '/Input thread/{p=1} /Output thread/{p=0} p' | grep -A8 -E "Input thread|power history .resolution: 1000|Active|^ +Id" | cut -c1-170 | head -50
+      a logcat -d | grep -iE "Konvoiku *:|APM_|silenc|AudioFlinger|ForegroundService" | grep -v "createTrack" | tail -14 | cut -c1-200
+    done
   fi
 }
 pasang
