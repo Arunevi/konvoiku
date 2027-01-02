@@ -14,6 +14,8 @@ for S in $A $B; do
   a shell "ls /vendor/lib64/hw /vendor/bin/hw | grep -i audio | tr '\n' ' '; getprop | grep -E 'init.svc.*audio|boot.audio'"
 done
 sleep 5
+# Opus mengecilkan nada yang terus sama, karena dianggap suara latar. Volume telepon dibuat penuh supaya tetap terbaca.
+for S in $A $B; do a shell cmd media_session volume --stream 0 --set 15 | tail -1; done
 # bunyi <ya|tidak> <keterangan>: apakah suara teman keluar dari HP $S dalam 6 detik terakhir.
 bunyi() {
   local n db
@@ -94,6 +96,7 @@ else
 fi
 
 echo "== suara dari mikrofon ke pengeras suara"
+for S in $A $B; do a shell dumpsys audio | grep -iE "^- mode|Mode owner|setMode|MODE_IN_COMM|setCommunicationDevice" | cut -c1-200 | head -14; done
 S=$A; bunyi ya "suara Sari keluar di HP Budi"
 S=$B; bunyi ya "suara Budi keluar di HP Sari"
 S=$B; klik "Bisukan mikrofon"
